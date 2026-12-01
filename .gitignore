@@ -1,0 +1,17 @@
+# Environment & Secrets
+.env.local
+.env*.local
+
+# Dependencies & Build
+node_modules/
+.next/
+out/
+dist/
+
+# Local SQLite Database
+data/*.db
+data/*.db-*
+
+# OS & Logs
+.DS_Store
+*.log
