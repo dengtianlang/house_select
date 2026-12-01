@@ -48,12 +48,19 @@
 ## Development Workflow & Quality Gates
 
 1. **切片推进**：MVP 1.0 按 `001-foundation-seed-scoring` → `002-plate-map-and-compare` → `003-geo-enrichment-and-io` → `004-paste-text-parser` 顺序逐一完成规格、方案、任务与验收。
-2. **变更验证门禁**：每次任务实现完成后，必须通过以下检查方可标记完成：
+2. **上下文清理与 Token 控本约束**：
+   - 每次进入新 SDD 阶段（`Specify → Plan/Tasks → Implement`）或切换新特性切片（`002 → 003 → 004`）前，必须先清理上下文（开启新会话或执行 `/compact`），只加载当前阶段必需的磁盘文档（`constitution.md`、`spec.md`、`plan.md`、`tasks.md`）；
+   - 大切片 `Implement` 必须按 `tasks.md` 的 Phase / User Story 分批执行，每完成一批并打勾落盘后清理上下文再继续下一批；
+   - 后续切片的 `plan.md` 应保持精炼（建议控制在 200–350 行，聚焦接口契约、文件清单与关键边界），避免重复加载冗长上下文。
+3. **`tasks.md` 子 Agent 并行执行与即时打勾确认**：
+   - 对 `tasks.md` 中标记 `[P]`、前置依赖已满足且涉及文件互不重叠的任务，鼓励启动子 Agent 并行执行，并仅向子 Agent 传递最小必要上下文；
+   - 禁止多个子 Agent 同时修改同一文件或同时编辑 `tasks.md`；由主 Agent 验收子 Agent 产出并通过对应测试后，**立即在 `tasks.md` 中将完成任务标记为 `- [x]`**，确保断点续跑无损衔接。
+4. **变更验证门禁**：每次任务实现完成后，必须通过以下检查方可标记完成：
    - 对应 Spec 中 `Given / When / Then` 验收场景全部验证通过；
    - 自动化单元测试与 TypeScript 类型检查 / 构建（`npm run build`）无报错；
    - 无 Key 降级路径经手工或集成验证可正常运行；
    - 凡包含业务 UI 的 Spec（`002` 及以后），必须同时验证桌面端（`≥ 1024px`）与移动端（`375px–430px`）视口无布局破坏或整页横向溢出。
-3. **范围纪律**：拒绝过度设计；非当前 Spec 切片范围内的高阶功能（如 Phase 3 二手房复杂税费、外部房产爬虫等）严禁提前偷渡进核心路径。
+5. **范围纪律**：拒绝过度设计；非当前 Spec 切片范围内的高阶功能（如 Phase 3 二手房复杂税费、外部房产爬虫等）严禁提前偷渡进核心路径。
 
 ## Governance
 
@@ -61,4 +68,4 @@
 - 宪章修订采用语义化版本管理（`MAJOR.MINOR.PATCH`）：新增或删改核心原则需升级 `MAJOR` 或 `MINOR` 版本，并同步更新上游 [docs/product-design.md](../../docs/product-design.md) 中的 `Decision Log`。
 - 每个 Spec 的 `plan.md` 必须包含“宪章合规性检查（Constitution Check）”小节，显式确认对原则 I–VII 的遵循情况。
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-01
+**Version**: 1.1.1 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-01

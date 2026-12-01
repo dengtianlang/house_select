@@ -59,6 +59,10 @@ export function findCommunity(
   return row === undefined ? undefined : toCommunityDTO(row);
 }
 
+export function listCommunityRows(db: HouseDb): CommunityRow[] {
+  return db.select().from(communities).orderBy(communities.name).all();
+}
+
 export function listCommunityRowsByPlate(
   db: HouseDb,
   plateId: string,

@@ -2,7 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-const SCAN_DIRS = ["src/lib", "src/server", "scripts"];
+const SCAN_DIRS = ["src/lib", "src/server", "src/app/api", "scripts"];
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".mjs"]);
 
 const FORBIDDEN_PATTERNS: Array<{ name: string; pattern: RegExp }> = [
@@ -30,8 +30,8 @@ function collectFiles(directory: string): string[] {
   return files;
 }
 
-describe("001 范围与 Local-First 守卫", () => {
-  it("源码中不包含 002/003/004 功能或外部 Key 调用", () => {
+describe("服务端范围与 Local-First 守卫", () => {
+  it("服务端/API 不包含 003/004 功能或外部请求；浏览器 fetch 仅限 src/client", () => {
     const files = SCAN_DIRS.flatMap(collectFiles);
     expect(files.length).toBeGreaterThan(0);
 

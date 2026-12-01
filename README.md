@@ -31,9 +31,33 @@ npm run verify        # 无 Key 端到端验收报告
 ```
 
 - 本切片不调用高德/LLM，不需要任何 API Key；数据全部保存在 `data/house.db`（已 gitignore）。
-- 如本机存在 `.env.local`，仅用于未来切片；001 不读取任何外部服务密钥。
 - **构建稳定性**：Intel x86_64 macOS + Node 24 下 Next.js 16 Turbopack build 可能触发 panic，因此 `npm run build` 固定使用 `next build --webpack`；`npm run dev` 实测 Turbopack 可正常启动，保留默认开发模式。
-- 地图看板、调权界面、横向对比属于 `002`；CSV/高德补全属于 `003`；粘贴解析属于 `004`。
+
+---
+
+## 002 当前可运行能力（双端工作台）
+
+已实现 `002-plate-map-and-compare` 切片：
+
+- **PC/移动双端**：PC 顶部导航 + 左榜右图；移动端底部 Tab + 全屏地图 + Vaul 三档底部抽屉。
+- **首页看板 `/`**：行政区/关键词/硬门槛视图筛选、4 套预设与 5 维滑块实时试算、板块卡片展开标杆小区、地图/列表双向联动。
+- **地图双模**：配置 `NEXT_PUBLIC_AMAP_KEY` + `NEXT_PUBLIC_AMAP_SECURITY_CODE` 时加载高德 JS API 2.0；未配置/加载失败/超时自动降级为纯离线 GCJ-02 SVG 交互画布。服务端不请求高德 Web 服务。
+- **横向对比 `/compare`**：2–4 个板块/小区混排，五维雷达、均价-得分四象限、12 项指标矩阵（移动端容器内横滑 + 首列吸顶）。
+- **画像 `/profile`**：预算/贷款/工作地 GCJ-02 快选/硬门槛/5 维权重；保存后全站生效；工作地改坐标后无缓存会明确提示“通勤缺失、不计 0 分”。
+- **板块详情 `/plates/[id]`**：5 维 × 12 项可解释拆解树、来源徽章、标杆小区极简新增与编辑（学区卡片、质量星级 + rationale、`pitfall_tags` 三态）。
+- **`/data` 占位**：仅说明 003/004 尚不包含导入、补全与粘贴解析。
+
+```bash
+npm run dev            # 启动本地工作台
+npm run test           # 001 + 002 共 156 条测试
+npm run typecheck
+npm run build          # next build --webpack
+npm run verify         # 001 无 Key 端到端验收
+```
+
+本地 API：`/api/health`、`/api/profile`、`/api/evaluations`、`/api/plates`、`/api/plates/[id]`、`/api/communities`、`/api/communities/[id]`。浏览器侧只调用本地 `/api/*`；`src/client` 之外禁止外部网络请求。
+
+> 002 的双端/无 Key 验收记录见 [specs/002-plate-map-and-compare/verification.md](./specs/002-plate-map-and-compare/verification.md)。
 
 ---
 
@@ -41,9 +65,9 @@ npm run verify        # 无 Key 端到端验收报告
 
 - **框架**：Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui（002 起）
 - **本地存储**：SQLite (`data/house.db`) + Drizzle ORM（支持 CSV/JSON/DB 一键备份导出）
-- **地图与图表**：高德 JS API 2.0（无 Key 降级 Leaflet）+ ECharts
-- **解析与导入**：SheetJS (`xlsx`) + PapaParse + Zod
-- **双端 UI**：单套代码响应式兼容 PC 与移动端，002 起采用 shadcn/ui + Vaul（移动端底部抽屉）
+- **地图与图表**：高德 JS API 2.0（无 Key/失败时降级为纯离线 GCJ-02 SVG 交互画布）+ ECharts 按需模块
+- **解析与导入**：SheetJS (`xlsx`) + PapaParse + Zod（003/004 预留）
+- **双端 UI**：单套代码响应式兼容 PC 与移动端；shadcn/ui 风格组件 + Radix + Vaul（移动端底部抽屉）+ `@tanstack/react-table`（对比矩阵）
 
 ---
 
@@ -67,6 +91,9 @@ MVP 1.0 规划拆分为以下 4 个有序 Spec 切片：
 - 完整设计决议（`D-01`~`D-11`）、指标体系、数据模型与 SDD 规范：[docs/product-design.md](./docs/product-design.md)
 - 001 技术方案 / 数据模型 / 服务契约 / 算分规则：[specs/001-foundation-seed-scoring/plan.md](./specs/001-foundation-seed-scoring/plan.md)
 - 001 任务拆解：[specs/001-foundation-seed-scoring/tasks.md](./specs/001-foundation-seed-scoring/tasks.md)
+- 002 技术方案 / API 契约 / UI 规格：[specs/002-plate-map-and-compare/plan.md](./specs/002-plate-map-and-compare/plan.md)
+- 002 任务拆解：[specs/002-plate-map-and-compare/tasks.md](./specs/002-plate-map-and-compare/tasks.md)
+- 002 双端/无 Key 验收记录：[specs/002-plate-map-and-compare/verification.md](./specs/002-plate-map-and-compare/verification.md)
 
 ---
 
@@ -77,5 +104,6 @@ MVP 1.0 规划拆分为以下 4 个有序 Spec 切片：
 | **设计对齐（v2.0）** | 完成 `/grill-me` 决策树对齐，确定 11 项架构决议（含 D-11 双端响应式）与 Spec Kit SDD 规划 | 已完成 |
 | **SDD 准备** | 初始化 `.specify/` 宪章（Constitution）并编写首个 Spec（`001`） | 已完成 |
 | **MVP 1.0 / 001** | SQLite 数据基座、种子库、画像硬门槛、12 指标评分、置信度、购买力/月供、极简增改与验证脚本 | 已完成 |
-| **MVP 1.0 / 002–004** | 看板/地图/对比、高德补全与 CSV、粘贴解析 | 待启动 |
+| **MVP 1.0 / 002** | 双端看板、双模地图、实时调权、横向对比、画像页、板块详情与小区增改 | 已完成 |
+| **MVP 1.0 / 003–004** | 高德 Web 服务补全与 CSV/导出、粘贴解析 | 待启动 |
 | **Phase 2 / 3** | 扩展备选小区库、实地看房台账、历史调价曲线与北京二手房税费精算 | 规划中 |

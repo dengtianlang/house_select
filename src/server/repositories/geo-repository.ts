@@ -59,3 +59,32 @@ export function insertGeoCacheRow(
 ): GeoCacheRow {
   return db.insert(geoEnrichmentCache).values(values).returning().all()[0];
 }
+
+export interface GeoCacheSummary {
+  workplaceHash: string;
+  rowCount: number;
+  source: GeoSource | null;
+}
+
+export function getGeoCacheSummaryByHash(
+  db: HouseDb,
+  workplaceHash: string,
+): GeoCacheSummary {
+  const rows = db
+    .select()
+    .from(geoEnrichmentCache)
+    .where(eq(geoEnrichmentCache.workplaceHash, workplaceHash))
+    .all();
+
+  const firstSource = rows[0]?.source;
+  const source: GeoSource | null =
+    firstSource === "amap" || firstSource === "manual" || firstSource === "fallback"
+      ? firstSource
+      : null;
+
+  return {
+    workplaceHash,
+    rowCount: rows.length,
+    source,
+  };
+}

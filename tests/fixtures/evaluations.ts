@@ -1,4 +1,5 @@
-import type { EvaluationResult } from "../../src/lib/scoring/types";
+import type { EvaluationResult, PlateEvaluation } from "../../src/lib/scoring/types";
+import { makePlate } from "./plates";
 
 export function makeEvaluation(
   overrides: Partial<EvaluationResult> = {},
@@ -49,4 +50,40 @@ export function makeEvaluation(
     },
   };
   return { ...base, ...overrides };
+}
+
+export function makePlateEvaluation(
+  options: {
+    plate?: Partial<PlateEvaluation["plate"]>;
+    representative?: Partial<EvaluationResult>;
+    communities?: EvaluationResult[];
+    isFallbackFromPlateCenter?: boolean;
+  } = {},
+): PlateEvaluation {
+  const plate = makePlate();
+  const representative = makeEvaluation({
+    targetId: "community-test",
+    targetName: "测试小区",
+    ...options.representative,
+  });
+  const communities = options.communities ?? [];
+  const passedBenchmarkCount = communities.filter(
+    (community) => community.passedHardFilters,
+  ).length;
+  return {
+    plate: {
+      id: plate.id,
+      name: plate.name,
+      districtId: plate.districtId,
+      avgPriceSqm: plate.avgPriceSqm,
+      center: { lng: plate.centerLng, lat: plate.centerLat },
+      ...options.plate,
+    },
+    representative,
+    communities,
+    passedBenchmarkCount,
+    allBenchmarksRejected:
+      communities.length > 0 && passedBenchmarkCount === 0,
+    isFallbackFromPlateCenter: options.isFallbackFromPlateCenter ?? false,
+  };
 }
