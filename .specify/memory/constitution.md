@@ -1,6 +1,6 @@
 # 北京楼市个人买房决策工作台 Constitution
 
-本项目是一套服务个人在北京购房全流程决策的 **Local-First（本地优先）** Web 分析工作台。本宪章依据产品上游基准 [docs/product-design.md](../../docs/product-design.md)（v2.0 决议 `D-01`–`D-10`）确立，所有后续特性规格（`spec.md`）、技术方案（`plan.md`）、任务拆解（`tasks.md`）及代码实现均不得违背以下不可妥协的核心原则。
+本项目是一套服务个人在北京购房全流程决策的 **Local-First（本地优先）** Web 分析工作台。本宪章依据产品上游基准 [docs/product-design.md](../../docs/product-design.md)（v2.0 决议 `D-01`–`D-11`）确立，所有后续特性规格（`spec.md`）、技术方案（`plan.md`）、任务拆解（`tasks.md`）及代码实现均不得违背以下不可妥协的核心原则。
 
 ## Core Principles
 
@@ -33,9 +33,14 @@
 - 本项目严格遵循 Spec Kit SDD 闭环：**`Constitution → Specify → Plan → Tasks → Implement & Verify`**。未经 Spec 与 Plan 评审不得直接编写业务功能代码。
 - 核心确定性逻辑——包括 **12 指标归一化与缺项置信度算分、硬门槛过滤、购买力与等额本息月供计算、本地正则解析器、CSV Upsert 合并及地理缓存键失效逻辑**——必须具备可自动化运行的单元测试并保持全绿。
 
+### VII. 双端响应式兼容与单栈一致 (Responsive PC & Mobile Parity)
+- 所有包含业务 UI 的页面（自 `002` 起）必须以**单一代码库**响应式兼容 **PC 桌面端（`≥ 1024px`）与主流移动端视口（`375px–430px`）**，严禁整页横向溢出，并确保移动端触控交互完整可用（弹窗/抽屉不超屏，筛选、调权、看房笔记与确认动作均可在窄屏完成）。
+- 统一使用一套响应式 UI 组件栈，禁止拆分为两套独立前端 UI 库或双套页面代码。
+- 具体页面的双端布局形态、断点切换与视口验收标准由各 UI 特性 Spec（`002`/`003`/`004`）定义并作为合并门禁。
+
 ## Technical Stack & Architecture Constraints
 
-- **运行环境与栈**：Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui，匹配本机 Node `v24.x` 环境。
+- **运行环境与栈**：Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui + Vaul（PC 侧栏/弹窗与移动端手势底部抽屉；复杂对比表格可搭配 `@tanstack/react-table`），匹配本机 Node `v24.x` 环境。
 - **数据存储**：SQLite (`data/house.db`) + Drizzle ORM，提供标准化 CSV/Excel 导入及全库 JSON/SQLite 备份导出。
 - **地图与图表**：高德 JS API 2.0（无 Key 时平滑降级为免 Key Leaflet 开源底图或坐标分布画布）+ ECharts。
 - **首批种子数据基线**：内置覆盖**朝阳 + 东城/通州方向**精耕板块（兼顾少量海淀/丰台/亦庄全市横向参照基准），确保零配置初始化后立即可用。
@@ -43,16 +48,17 @@
 ## Development Workflow & Quality Gates
 
 1. **切片推进**：MVP 1.0 按 `001-foundation-seed-scoring` → `002-plate-map-and-compare` → `003-geo-enrichment-and-io` → `004-paste-text-parser` 顺序逐一完成规格、方案、任务与验收。
-2. **变更验证门禁**：每次任务实现完成后，必须通过以下三项检查方可标记完成：
+2. **变更验证门禁**：每次任务实现完成后，必须通过以下检查方可标记完成：
    - 对应 Spec 中 `Given / When / Then` 验收场景全部验证通过；
    - 自动化单元测试与 TypeScript 类型检查 / 构建（`npm run build`）无报错；
-   - 无 Key 降级路径经手工或集成验证可正常运行。
+   - 无 Key 降级路径经手工或集成验证可正常运行；
+   - 凡包含业务 UI 的 Spec（`002` 及以后），必须同时验证桌面端（`≥ 1024px`）与移动端（`375px–430px`）视口无布局破坏或整页横向溢出。
 3. **范围纪律**：拒绝过度设计；非当前 Spec 切片范围内的高阶功能（如 Phase 3 二手房复杂税费、外部房产爬虫等）严禁提前偷渡进核心路径。
 
 ## Governance
 
 - 本宪章高于所有临时编码习惯或口头约定；若后续技术方案或代码实现与本宪章冲突，必须修改实现或按流程修订宪章。
 - 宪章修订采用语义化版本管理（`MAJOR.MINOR.PATCH`）：新增或删改核心原则需升级 `MAJOR` 或 `MINOR` 版本，并同步更新上游 [docs/product-design.md](../../docs/product-design.md) 中的 `Decision Log`。
-- 每个 Spec 的 `plan.md` 必须包含“宪章合规性检查（Constitution Check）”小节，显式确认对原则 I–VI 的遵循情况。
+- 每个 Spec 的 `plan.md` 必须包含“宪章合规性检查（Constitution Check）”小节，显式确认对原则 I–VII 的遵循情况。
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-01
+**Version**: 1.1.0 | **Ratified**: 2026-12-01 | **Last Amended**: 2026-12-01

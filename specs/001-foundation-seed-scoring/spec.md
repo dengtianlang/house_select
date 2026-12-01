@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-01
 
-**Status**: Draft
+**Status**: Implemented (001 foundation slice)
 
 **Input**: 基于 [docs/product-design.md](../../docs/product-design.md)（v2.0）与项目宪章 [constitution.md](../../.specify/memory/constitution.md)，构建 MVP 1.0 的首个基础切片：本地 SQLite 数据基座（含核心实体 Schema）、朝阳 + 东城/通州精耕种子库（含少量全市横向基准）、买房画像与硬门槛过滤引擎、5 大维度 × 12 项核心指标的可解释评分引擎，以及轻量购买力（预算可买面积）与估算月供计算能力。
 

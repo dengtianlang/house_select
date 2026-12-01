@@ -15,12 +15,35 @@
 
 ---
 
-## 技术栈（拟定）
+## 001 当前可运行能力（Local-First 无 Key）
 
-- **框架**：Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui
+已实现 `001-foundation-seed-scoring` 切片：本地 SQLite 数据基座、6 行政区 / 18 板块 / 51 标杆小区种子库、默认买房画像、硬门槛过滤、5 维 × 12 指标可解释评分、缺失项置信度、板块 + 标杆小区双层聚合/空板块降级、预算可买面积与等额本息月供，以及供 002 调用的服务层。
+
+```bash
+npm install
+npm run db:generate   # 生成 Drizzle SQL 迁移
+npm run db:migrate    # 创建 data/house.db
+npm run db:seed       # 幂等种子（重复执行只补缺、不覆盖用户修改）
+npm run test          # 单元 + 集成 + 性能测试
+npm run typecheck
+npm run build
+npm run verify        # 无 Key 端到端验收报告
+```
+
+- 本切片不调用高德/LLM，不需要任何 API Key；数据全部保存在 `data/house.db`（已 gitignore）。
+- 如本机存在 `.env.local`，仅用于未来切片；001 不读取任何外部服务密钥。
+- **构建稳定性**：Intel x86_64 macOS + Node 24 下 Next.js 16 Turbopack build 可能触发 panic，因此 `npm run build` 固定使用 `next build --webpack`；`npm run dev` 实测 Turbopack 可正常启动，保留默认开发模式。
+- 地图看板、调权界面、横向对比属于 `002`；CSV/高德补全属于 `003`；粘贴解析属于 `004`。
+
+---
+
+## 技术栈
+
+- **框架**：Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui（002 起）
 - **本地存储**：SQLite (`data/house.db`) + Drizzle ORM（支持 CSV/JSON/DB 一键备份导出）
 - **地图与图表**：高德 JS API 2.0（无 Key 降级 Leaflet）+ ECharts
 - **解析与导入**：SheetJS (`xlsx`) + PapaParse + Zod
+- **双端 UI**：单套代码响应式兼容 PC 与移动端，002 起采用 shadcn/ui + Vaul（移动端底部抽屉）
 
 ---
 
@@ -41,7 +64,9 @@ MVP 1.0 规划拆分为以下 4 个有序 Spec 切片：
 
 ## 文档导航
 
-- 完整设计决议（`D-01`~`D-10`）、指标体系、数据模型与 SDD 规范：[docs/product-design.md](./docs/product-design.md)
+- 完整设计决议（`D-01`~`D-11`）、指标体系、数据模型与 SDD 规范：[docs/product-design.md](./docs/product-design.md)
+- 001 技术方案 / 数据模型 / 服务契约 / 算分规则：[specs/001-foundation-seed-scoring/plan.md](./specs/001-foundation-seed-scoring/plan.md)
+- 001 任务拆解：[specs/001-foundation-seed-scoring/tasks.md](./specs/001-foundation-seed-scoring/tasks.md)
 
 ---
 
@@ -49,7 +74,8 @@ MVP 1.0 规划拆分为以下 4 个有序 Spec 切片：
 
 | 阶段 | 主要内容 | 状态 |
 | :--- | :--- | :--- |
-| **设计对齐（v2.0）** | 完成 `/grill-me` 决策树对齐，确定 10 项架构决议与 Spec Kit SDD 规划 | 已完成 |
-| **SDD 准备** | 初始化 `.specify/` 宪章（Constitution）并编写首个 Spec（`001`） | 下一步 |
-| **MVP 1.0 开发** | 按 `001` → `004` Spec 切片依次完成实现与验收 | 待启动 |
+| **设计对齐（v2.0）** | 完成 `/grill-me` 决策树对齐，确定 11 项架构决议（含 D-11 双端响应式）与 Spec Kit SDD 规划 | 已完成 |
+| **SDD 准备** | 初始化 `.specify/` 宪章（Constitution）并编写首个 Spec（`001`） | 已完成 |
+| **MVP 1.0 / 001** | SQLite 数据基座、种子库、画像硬门槛、12 指标评分、置信度、购买力/月供、极简增改与验证脚本 | 已完成 |
+| **MVP 1.0 / 002–004** | 看板/地图/对比、高德补全与 CSV、粘贴解析 | 待启动 |
 | **Phase 2 / 3** | 扩展备选小区库、实地看房台账、历史调价曲线与北京二手房税费精算 | 规划中 |
