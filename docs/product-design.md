@@ -341,16 +341,18 @@ flowchart LR
 > - **执行前清上下文**：每次切换 SDD 阶段（`Specify → Plan/Tasks → Implement`）、切换切片或大切片内按 Phase / User Story 分批推进前，必须清理会话上下文（开新会话或压缩），仅加载磁盘规格文档，同时保持后续 `plan.md` 精炼（200–350 行）；
 > - **子 Agent 并行与即时打勾**：对 `tasks.md` 中标记 `[P]` 且文件互不重叠的任务，鼓励派发子 Agent 并行执行（最小上下文、单写者更新 `tasks.md`），主 Agent 验收集成后**立即勾选 `- [x]`**。
 
-### 7.2 MVP 1.0 的 Spec 切片规划
+### 7.2 MVP 1.0 的 Spec 切片规划（已全部交付归档）
 
-为控制单次变更半径、确保每个增量都可独立测试与演示，MVP 1.0 拆分为以下 4 个有序 Spec 切片：
+> 现行全量已交付系统能力总览已沉淀至 [docs/current-specs.md](./current-specs.md)，后续增量开发请优先读取该基线。
 
-| Spec 序号与标识 | 核心交付范围 | 关键验收门禁（示例） |
-| :--- | :--- | :--- |
-| **`001-foundation-seed-scoring`** | Next.js + SQLite (Drizzle) 骨架、朝阳/东城/通州种子数据、画像硬门槛、5 维 12 指标评分与预算可买面积/月供计算引擎 | 评分与硬门槛计算具备完整单元测试；缺失字段不记 0 分且正确输出 `Confidence`；`npm run build` 与测试全绿 |
-| **`002-plate-map-and-compare`** | `/` 首屏看板（板块 + 标杆小区锚点联动展开）、`/profile` 实时调权、`/compare` 雷达图与四象限散点图、`/plates/[id]` 拆解页；高德/无 Key 降级地图 | 无任何 Key 启动应用时，地图与看板可正常渲染交互；调权滑块实时重排并在各页面体现可解释拆解 |
-| **`003-geo-enrichment-and-io`** | 高德 Web 服务 API 队列与 `GeoEnrichmentCache` 持久化缓存、无 Key 降级标记、CSV/Excel 模板导入与 JSON/DB 导出 | 重复请求同一工作地命中本地缓存不发外网；CSV 重复导入按名称 Upsert 不丢失已有看房或缓存数据 |
-| **`004-paste-text-parser`** | 本地正则规则解析器 + 可选 OpenAI 兼容 LLM 结构化提取 + Diff 预览确认入库弹窗 | 离线状态下粘贴典型贝壳/中介房源文本可准确抽出均价/面积/房龄/楼型等字段；未点击确认前数据库零变更 |
+为控制单次变更半径、确保每个增量都可独立测试与演示，MVP 1.0 拆分为以下 4 个有序 Spec 切片（均已 `Implemented` 并归档）：
+
+| Spec 序号与标识 | 状态 | 核心交付范围 | 关键验收门禁（示例） |
+| :--- | :--- | :--- | :--- |
+| **`001-foundation-seed-scoring`** | 已交付归档 | Next.js + SQLite (Drizzle) 骨架、朝阳/东城/通州种子数据、画像硬门槛、5 维 12 指标评分与预算可买面积/月供计算引擎 | 评分与硬门槛计算具备完整单元测试；缺失字段不记 0 分且正确输出 `Confidence`；`npm run build` 与测试全绿 |
+| **`002-plate-map-and-compare`** | 已交付归档 | `/` 首屏看板（板块 + 标杆小区锚点联动展开）、`/profile` 实时调权、`/compare` 雷达图与四象限散点图、`/plates/[id]` 拆解页；高德/无 Key 降级地图 | 无任何 Key 启动应用时，地图与看板可正常渲染交互；调权滑块实时重排并在各页面体现可解释拆解 |
+| **`003-geo-enrichment-and-io`** | 已交付归档 | 高德 Web 服务 API 队列与 `GeoEnrichmentCache` 持久化缓存、无 Key 降级标记、CSV/Excel 模板导入与 JSON/DB 导出 | 重复请求同一工作地命中本地缓存不发外网；CSV 重复导入按名称 Upsert 不丢失已有看房或缓存数据 |
+| **`004-paste-text-parser`** | 已交付归档 | 本地正则规则解析器 + 可选 OpenAI 兼容 LLM 结构化提取 + Diff 预览确认入库弹窗 | 离线状态下粘贴典型贝壳/中介房源文本可准确抽出均价/面积/房龄/楼型等字段；未点击确认前数据库零变更 |
 
 ### 7.3 本机 Spec Kit 启动准备说明
 

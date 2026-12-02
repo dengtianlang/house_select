@@ -5,7 +5,8 @@
 ## 1. 上游权威文档索引
 - 项目宪章（不可违背红线）：[.specify/memory/constitution.md](./.specify/memory/constitution.md)
 - 上游产品与架构基准：[docs/product-design.md](./docs/product-design.md)
-- 特性规格目录：`specs/<slice>/`（`spec.md`、`plan.md`、`tasks.md`）
+- 现行全量能力基线（Living Spec，增量开发必读）：[docs/current-specs.md](./docs/current-specs.md)
+- 历史切片规格目录：`specs/<slice>/`（`spec.md`、`plan.md`、`tasks.md`、`verification.md`）
 
 ## 2. SDD 执行前强制上下文清理规范
 1. **阶段/切片切换必清上下文**：进入新 SDD 阶段（`Specify → Plan/Tasks → Implement`）或切换到新特性切片（`002 → 003 → 004`）前，必须先清理上下文（开新会话或压缩上下文），只读取当前任务必需的磁盘文档（`constitution.md` 与当前切片的 `spec.md` / `plan.md` / `tasks.md`）。
