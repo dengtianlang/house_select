@@ -32,10 +32,12 @@
     "echarts": "^6.1.0",
     "lucide-react": "^1.85.0",
     "next": "^16.0.7",
+    "papaparse": "^5.7.1",
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
     "tailwind-merge": "^3.7.2",
     "vaul": "^1.1.2",
+    "xlsx": "^0.18.5",
     "zod": "^4.1.13"
   },
   "devDependencies": {
@@ -45,6 +47,7 @@
     "@testing-library/user-event": "^14.6.13",
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^24.10.1",
+    "@types/papaparse": "^5.5.2",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
     "drizzle-kit": "^0.31.7",

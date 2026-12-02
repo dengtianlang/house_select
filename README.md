@@ -49,7 +49,7 @@ npm run verify        # 无 Key 端到端验收报告
 
 ```bash
 npm run dev            # 启动本地工作台
-npm run test           # 001 + 002 共 156 条测试
+npm run test           # 当前全量测试（60 文件 / 355 条）
 npm run typecheck
 npm run build          # next build --webpack
 npm run verify         # 001 无 Key 端到端验收
@@ -61,12 +61,30 @@ npm run verify         # 001 无 Key 端到端验收
 
 ---
 
+## 003 当前可运行能力（地理补全与导入导出）
+
+已实现 `003-geo-enrichment-and-io` 切片：
+
+- **地理补全 `/api/geo/*`**：`status` 查看当前工作地 `workplaceHash` 的覆盖率与来源分布；`enrich` 在有 `AMAP_WEB_SERVICE_KEY` 时经全局 500ms 限流队列（QPS ≤ 2）补全通勤/地铁/POI，缓存命中零外呼；无 Key 时零外呼生成 `fallback` 本地估算；`manual` 手工校准默认受保护；`geocode` 返回最多 5 条北京 GCJ-02 候选。
+- **CSV / Excel 导入 `/api/io/*`**：模板下载（CSV BOM / XLSX 含字段说明）、`dryRun` 预检与行级错误、确认后单事务按唯一键幂等 Upsert；支持 WGS-84/BD-09 坐标纠偏；绝不覆盖既有 `geo_enrichment_cache`、看房笔记或用户已填字段。
+- **全库导出**：JSON（7 表 + `schemaVersion`/`exportedAt`）、SQLite `VACUUM INTO` WAL 一致性快照、与导入同列的 CSV（可直接回导）。
+- **`/data` 数据中心**：PC/移动端单栈三功能区（地理补全、导入、导出）+ 004 占位；移动端手工校准使用 Vaul 抽屉，表格容器内横滑且首列固定。
+- **`/profile` 工作地增强**：地址关键词地理编码候选回填；无 Key 或上游失败时保留既有商圈快选与手动坐标，不覆盖现有输入。
+
+```bash
+npx tsx scripts/verify-003.ts   # 003 无 Key 端到端验收（零外呼）
+```
+
+> 003 的测试、构建与双端视口验收记录见 [specs/003-geo-enrichment-and-io/verification.md](./specs/003-geo-enrichment-and-io/verification.md)。
+
+---
+
 ## 技术栈
 
 - **框架**：Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui（002 起）
 - **本地存储**：SQLite (`data/house.db`) + Drizzle ORM（支持 CSV/JSON/DB 一键备份导出）
 - **地图与图表**：高德 JS API 2.0（无 Key/失败时降级为纯离线 GCJ-02 SVG 交互画布）+ ECharts 按需模块
-- **解析与导入**：SheetJS (`xlsx`) + PapaParse + Zod（003/004 预留）
+- **解析与导入**：SheetJS (`xlsx`) + PapaParse + Zod（仅服务端 `src/server/io/**`；004 粘贴解析仍预留）
 - **双端 UI**：单套代码响应式兼容 PC 与移动端；shadcn/ui 风格组件 + Radix + Vaul（移动端底部抽屉）+ `@tanstack/react-table`（对比矩阵）
 
 ---
@@ -94,6 +112,8 @@ MVP 1.0 规划拆分为以下 4 个有序 Spec 切片：
 - 002 技术方案 / API 契约 / UI 规格：[specs/002-plate-map-and-compare/plan.md](./specs/002-plate-map-and-compare/plan.md)
 - 002 任务拆解：[specs/002-plate-map-and-compare/tasks.md](./specs/002-plate-map-and-compare/tasks.md)
 - 002 双端/无 Key 验收记录：[specs/002-plate-map-and-compare/verification.md](./specs/002-plate-map-and-compare/verification.md)
+- 003 技术方案 / 任务拆解：[specs/003-geo-enrichment-and-io/plan.md](./specs/003-geo-enrichment-and-io/plan.md) / [tasks.md](./specs/003-geo-enrichment-and-io/tasks.md)
+- 003 无 Key / 视口验收记录：[specs/003-geo-enrichment-and-io/verification.md](./specs/003-geo-enrichment-and-io/verification.md)
 
 ---
 
@@ -105,5 +125,6 @@ MVP 1.0 规划拆分为以下 4 个有序 Spec 切片：
 | **SDD 准备** | 初始化 `.specify/` 宪章（Constitution）并编写首个 Spec（`001`） | 已完成 |
 | **MVP 1.0 / 001** | SQLite 数据基座、种子库、画像硬门槛、12 指标评分、置信度、购买力/月供、极简增改与验证脚本 | 已完成 |
 | **MVP 1.0 / 002** | 双端看板、双模地图、实时调权、横向对比、画像页、板块详情与小区增改 | 已完成 |
-| **MVP 1.0 / 003–004** | 高德 Web 服务补全与 CSV/导出、粘贴解析 | 待启动 |
+| **MVP 1.0 / 003** | 高德限流补全/缓存/手工校准、CSV-Excel 幂等导入、JSON/SQLite/CSV 导出、`/data` 双端数据中心与画像地理编码 | 已完成 |
+| **MVP 1.0 / 004** | 粘贴文本解析（本地正则 + 可选 LLM + Diff 确认） | 待启动 |
 | **Phase 2 / 3** | 扩展备选小区库、实地看房台账、历史调价曲线与北京二手房税费精算 | 规划中 |

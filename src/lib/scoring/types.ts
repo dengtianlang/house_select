@@ -54,6 +54,11 @@ export interface QualityScores {
 
 export interface CommuteResult {
   workplaces: Array<{ workplaceId: string; minutes: number }>;
+  /** 003：测算原点来源；小区无坐标时回退板块中心并标注。 */
+  origin?: {
+    source: "community" | "plate_center";
+    note?: string;
+  };
 }
 
 export interface NearestMetro {
@@ -65,6 +70,12 @@ export interface NearestMetro {
 export interface PoiSummary {
   convenienceStars: StarRating;
   notes?: string;
+  /** 003：结构化原始计数，透明展示 POI 星级依据；旧数据可缺失。 */
+  counts?: {
+    commercial1km: number;
+    hospital3km: number;
+    park1500m: number;
+  };
 }
 
 export interface GeoCachePayload {

@@ -36,11 +36,20 @@ export function runMigrations(
 
 let singleton: DatabaseHandle | null = null;
 
-export function getDb(): HouseDb {
+function getDatabaseHandle(): DatabaseHandle {
   if (singleton === null) {
     singleton = openDatabase();
   }
-  return singleton.db;
+  return singleton;
+}
+
+export function getDb(): HouseDb {
+  return getDatabaseHandle().db;
+}
+
+/** 供一致性快照等需要底层 better-sqlite3 句柄的服务使用。 */
+export function getDbHandle(): DatabaseHandle {
+  return getDatabaseHandle();
 }
 
 export function closeDb(): void {

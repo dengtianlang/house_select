@@ -9,6 +9,68 @@ import type {
   PresetKey,
   UserProfileDTO,
 } from "@/lib/scoring/types";
+import type {
+  CoordinateSource,
+  EnrichmentItemResult,
+  EnrichmentMode,
+  EnrichmentRequest,
+  EnrichmentRunResult,
+  EnrichmentScope,
+  GeocodeResponse,
+  GeocodeResult,
+  GeoMode,
+  GeoStatusCounts,
+  GeoStatusResponse,
+  GeoTargetStatus,
+  GeoTargetType,
+  GeoWorkplaceSummary,
+  ManualGeoPatch,
+  ManualGeoResponse,
+} from "@/lib/geo/contracts";
+import type {
+  FileDownload,
+  ImportCommitResult,
+  ImportEntity,
+  ImportPreviewResult,
+  ImportRowError,
+  JsonExportPayload,
+  TemplateFormat,
+} from "@/lib/io/contracts";
+
+export type {
+  CoordinateSource,
+  EnrichmentItemResult,
+  EnrichmentMode,
+  EnrichmentRequest,
+  EnrichmentRunResult,
+  EnrichmentScope,
+  GeocodeResponse,
+  GeocodeResult,
+  GeoMode,
+  GeoStatusCounts,
+  GeoStatusResponse,
+  GeoTargetStatus,
+  GeoTargetType,
+  GeoWorkplaceSummary,
+  ManualGeoPatch,
+  ManualGeoResponse,
+  FileDownload,
+  ImportCommitResult,
+  ImportEntity,
+  ImportPreviewResult,
+  ImportRowError,
+  JsonExportPayload,
+  TemplateFormat,
+};
+
+/** 浏览器侧下载得到的文件（含 Content-Disposition 文件名）。 */
+export interface DownloadedFile {
+  filename: string;
+  contentType: string;
+  blob: Blob;
+}
+
+export type ExportKind = "json" | "sqlite" | "csv";
 
 export type DistrictSummary = { id: string; name: string };
 

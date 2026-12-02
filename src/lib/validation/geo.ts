@@ -21,6 +21,11 @@ export const nearestMetroSchema = z.object({
 export const poiSummarySchema = z.object({
   convenienceStars: starRatingSchema,
   notes: z.string().trim().min(1).optional(),
+  counts: z.object({
+    commercial1km: z.number().int().nonnegative(),
+    hospital3km: z.number().int().nonnegative(),
+    park1500m: z.number().int().nonnegative(),
+  }).optional(),
 });
 
 export const geoCachePayloadSchema = z.object({

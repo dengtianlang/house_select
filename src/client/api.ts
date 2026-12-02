@@ -5,11 +5,22 @@ import type {
   CommunityDetailResponse,
   CommunityMutationResponse,
   DashboardEvaluationResponse,
+  DownloadedFile,
+  EnrichmentRequest,
+  EnrichmentRunResult,
   EvaluationQuery,
   EvaluationRequestBody,
+  ExportKind,
+  GeocodeResponse,
+  GeoStatusResponse,
   HealthResponse,
+  ImportEntity,
+  ImportPreviewResult,
+  ManualGeoPatch,
+  ManualGeoResponse,
   PlateDetailResponse,
   ProfileResponse,
+  TemplateFormat,
 } from "./types";
 import type {
   CommunityCreateInput,
@@ -31,6 +42,32 @@ export class ApiClientError extends Error {
   }
 }
 
+interface ErrorEnvelope {
+  error?: { code?: string; message?: string; details?: unknown };
+}
+
+function parseJsonText(text: string): unknown {
+  if (!text) return null;
+  return JSON.parse(text) as unknown;
+}
+
+function throwResponseError(response: Response, text: string): never {
+  let payload: ErrorEnvelope | null = null;
+  if (text) {
+    try {
+      payload = JSON.parse(text) as ErrorEnvelope;
+    } catch {
+      payload = null;
+    }
+  }
+  throw new ApiClientError(
+    response.status,
+    payload?.error?.code ?? "INTERNAL_ERROR",
+    payload?.error?.message ?? `请求失败（${response.status}）`,
+    payload?.error?.details,
+  );
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(path, {
     ...init,
@@ -42,28 +79,70 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
 
   const text = await response.text();
-  let payload: unknown = null;
-  if (text) {
-    try {
-      payload = JSON.parse(text) as unknown;
-    } catch {
-      payload = null;
-    }
-  }
+  if (!response.ok) throwResponseError(response, text);
 
-  if (!response.ok) {
-    const errorPayload = payload as
-      | { error?: { code?: string; message?: string; details?: unknown } }
-      | null;
+  try {
+    return parseJsonText(text) as T;
+  } catch {
     throw new ApiClientError(
       response.status,
-      errorPayload?.error?.code ?? "INTERNAL_ERROR",
-      errorPayload?.error?.message ?? `请求失败（${response.status}）`,
-      errorPayload?.error?.details,
+      "INVALID_RESPONSE",
+      "服务端返回了无法解析的响应",
     );
   }
+}
 
-  return payload as T;
+/** multipart 导入：不得手动设置 Content-Type，浏览器需自行生成 boundary。 */
+async function requestImport(
+  entity: ImportEntity,
+  file: File,
+  dryRun: boolean,
+): Promise<ImportPreviewResult> {
+  const form = new FormData();
+  form.append("entity", entity);
+  form.append("dryRun", String(dryRun));
+  form.append("file", file, file.name);
+
+  const response = await fetch("/api/io/import", {
+    method: "POST",
+    cache: "no-store",
+    body: form,
+  });
+  const text = await response.text();
+  if (!response.ok) throwResponseError(response, text);
+
+  try {
+    return parseJsonText(text) as ImportPreviewResult;
+  } catch {
+    throw new ApiClientError(
+      response.status,
+      "INVALID_RESPONSE",
+      "导入响应无法解析",
+    );
+  }
+}
+
+function filenameFromDisposition(disposition: string | null): string | null {
+  if (!disposition) return null;
+  const quoted = /filename="([^"]+)"/i.exec(disposition);
+  if (quoted?.[1]) return quoted[1];
+  const plain = /filename=([^;]+)/i.exec(disposition);
+  return plain?.[1]?.trim() ?? null;
+}
+
+async function download(path: string, fallback: string): Promise<DownloadedFile> {
+  const response = await fetch(path, { cache: "no-store" });
+  if (!response.ok) {
+    throwResponseError(response, await response.text());
+  }
+
+  return {
+    filename: filenameFromDisposition(
+      response.headers.get("content-disposition"),
+    ) ?? fallback,
+    contentType: response.headers.get("content-type") ?? "application/octet-stream",
+    blob: await response.blob(),
+  };
 }
 
 function evaluationsPath(query: EvaluationQuery = {}): string {
@@ -171,6 +250,80 @@ export const api = {
         body: JSON.stringify(input),
         signal,
       },
+    );
+  },
+
+  getGeoStatus(
+    includeTargets = false,
+    signal?: AbortSignal,
+  ): Promise<GeoStatusResponse> {
+    const suffix = includeTargets ? "?includeTargets=1" : "";
+    return request<GeoStatusResponse>(`/api/geo/status${suffix}`, { signal });
+  },
+
+  enrichGeo(
+    input: EnrichmentRequest,
+    signal?: AbortSignal,
+  ): Promise<EnrichmentRunResult> {
+    return request<EnrichmentRunResult>("/api/geo/enrich", {
+      method: "POST",
+      body: JSON.stringify(input),
+      signal,
+    });
+  },
+
+  updateManualGeo(
+    patch: ManualGeoPatch,
+    signal?: AbortSignal,
+  ): Promise<ManualGeoResponse> {
+    return request<ManualGeoResponse>("/api/geo/manual", {
+      method: "PATCH",
+      body: JSON.stringify(patch),
+      signal,
+    });
+  },
+
+  geocode(q: string, signal?: AbortSignal): Promise<GeocodeResponse> {
+    return request<GeocodeResponse>(
+      `/api/geo/geocode?q=${encodeURIComponent(q)}`,
+      { signal },
+    );
+  },
+
+  previewImport(entity: ImportEntity, file: File): Promise<ImportPreviewResult> {
+    return requestImport(entity, file, true);
+  },
+
+  commitImport(entity: ImportEntity, file: File): Promise<ImportPreviewResult> {
+    return requestImport(entity, file, false);
+  },
+
+  downloadTemplate(
+    entity: ImportEntity,
+    format: TemplateFormat,
+  ): Promise<DownloadedFile> {
+    return download(
+      `/api/io/templates/${entity}?format=${format}`,
+      `house-${entity}-template.${format}`,
+    );
+  },
+
+  downloadExport(
+    kind: ExportKind,
+    entity?: ImportEntity,
+  ): Promise<DownloadedFile> {
+    if (kind === "json") {
+      return download("/api/io/export/json", "house-backup.json");
+    }
+    if (kind === "sqlite") {
+      return download("/api/io/export/sqlite", "house-backup.db");
+    }
+    if (entity === undefined) {
+      throw new ApiClientError(400, "VALIDATION_ERROR", "CSV 导出需要指定实体");
+    }
+    return download(
+      `/api/io/export/csv/${entity}`,
+      `house-${entity}.csv`,
     );
   },
 };

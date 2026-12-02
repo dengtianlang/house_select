@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { GeocodePicker } from "./geocode-picker";
 
 export interface WorkplaceEditorProps {
   workplaces: Workplace[];
@@ -176,6 +177,17 @@ export function WorkplaceEditor({ workplaces, onChange }: WorkplaceEditorProps) 
                 </Select>
               </div>
             </div>
+
+            <GeocodePicker
+              idPrefix={`workplace-${index}`}
+              onSelect={(result) =>
+                update(index, {
+                  name: result.name,
+                  lng: result.lng,
+                  lat: result.lat,
+                })
+              }
+            />
           </div>
         );
       })}
