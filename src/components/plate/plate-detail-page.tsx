@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   CheckCircle2,
+  ClipboardPaste,
   Plus,
   RefreshCw,
 } from "lucide-react";
@@ -23,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ParserEntryDialog } from "@/components/parser/parser-entry-dialog";
 import { CommunityCreateDialog } from "./community-create-dialog";
 import { CommunityEditDrawer } from "./community-edit-drawer";
 import { CommunityList } from "./community-list";
@@ -32,6 +34,7 @@ import { usePlateDetail } from "./use-plate-detail";
 export function PlateDetailPage({ plateId }: { plateId: string }) {
   const { data, loading, error, refresh } = usePlateDetail(plateId);
   const [addOpen, setAddOpen] = React.useState(false);
+  const [pasteOpen, setPasteOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<CommunityDTO | null>(null);
   const [notice, setNotice] = React.useState<string | null>(null);
 
@@ -111,12 +114,21 @@ export function PlateDetailPage({ plateId }: { plateId: string }) {
             {formatConfidence(representative.confidence)}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button asChild size="sm" variant="outline">
             <Link href="/">
               <ArrowLeft className="size-4" />
               返回看板
             </Link>
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => setPasteOpen(true)}
+          >
+            <ClipboardPaste className="size-4" />
+            粘贴文本快速导入
           </Button>
           <Button type="button" size="sm" onClick={() => setAddOpen(true)}>
             <Plus className="size-4" />
@@ -217,6 +229,14 @@ export function PlateDetailPage({ plateId }: { plateId: string }) {
           if (!open) setEditing(null);
         }}
         onUpdated={() => handleMutated("小区信息已更新，评分与覆盖率已刷新。")}
+      />
+
+      <ParserEntryDialog
+        open={pasteOpen}
+        onOpenChange={setPasteOpen}
+        plateId={plateId}
+        plateName={data.evaluation.plate.name}
+        onCommitted={(message) => void handleMutated(message)}
       />
     </div>
   );

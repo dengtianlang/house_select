@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import {
+  ClipboardPaste,
   Database,
   Download,
   MapPin,
@@ -10,15 +11,15 @@ import {
 import type { GeoTargetStatus } from "@/client/types";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PasteParserWorkspace } from "@/components/parser/paste-parser-workspace";
 import { CapabilityCard } from "./capability-card";
 import { ExportPanel } from "./export-panel";
 import { GeoEnrichmentPanel } from "./geo-enrichment-panel";
 import { ImportPanel } from "./import-panel";
 import { ManualGeoDrawer } from "./manual-geo-drawer";
-import { PasteParserPlaceholder } from "./paste-parser-placeholder";
 import { useDataCenter } from "./use-data-center";
 
-/** `/data` 数据中心：地理补全、导入、导出与 004 预告。 */
+/** `/data` 数据中心：粘贴解析、地理补全、导入与导出。 */
 export function DataCenterPage() {
   const data = useDataCenter();
   const [manualTarget, setManualTarget] =
@@ -39,7 +40,7 @@ export function DataCenterPage() {
             数据中心
           </h1>
           <p className="text-xs text-muted-foreground">
-            高德地理补全、CSV/Excel 导入与全库备份导出；无 Key 时全部降级可用。
+            粘贴文本解析、高德地理补全、CSV/Excel 导入与全库备份导出；无 Key 时全部降级可用。
           </p>
         </div>
       </header>
@@ -61,7 +62,11 @@ export function DataCenterPage() {
       <CapabilityCard status={data.status} loading={data.loading} />
 
       <Tabs defaultValue="geo" className="min-w-0">
-        <TabsList className="grid w-full grid-cols-3">
+        <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4">
+          <TabsTrigger value="paste">
+            <ClipboardPaste className="mr-1 size-3.5" />
+            粘贴解析
+          </TabsTrigger>
           <TabsTrigger value="geo">
             <MapPin className="mr-1 size-3.5" />
             地理补全
@@ -75,6 +80,10 @@ export function DataCenterPage() {
             导出
           </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="paste" className="min-w-0">
+          <PasteParserWorkspace onCommitted={() => void data.reload()} />
+        </TabsContent>
 
         <TabsContent value="geo" className="min-w-0">
           <GeoEnrichmentPanel
@@ -107,8 +116,6 @@ export function DataCenterPage() {
           />
         </TabsContent>
       </Tabs>
-
-      <PasteParserPlaceholder />
 
       <ManualGeoDrawer
         target={manualTarget}

@@ -48,7 +48,7 @@ afterEach(() => {
 });
 
 describe("数据中心页面", () => {
-  it("展示无 Key 能力卡、补全入口、导入预览入口、导出区与 004 预告", async () => {
+  it("展示无 Key 能力卡、补全入口、导入预览入口、导出区与粘贴解析工作台", async () => {
     vi.spyOn(api, "getGeoStatus").mockResolvedValue(STATUS);
 
     render(<DataCenterPage />);
@@ -127,7 +127,29 @@ describe("数据中心页面", () => {
       screen.getByRole("button", { name: /导出小区 CSV/ }),
     ).toBeInTheDocument();
 
-    // 004 仅预告。
-    expect(screen.getByText("004 粘贴文本解析（预告）")).toBeInTheDocument();
+    // 004 粘贴解析工作台（无 Key 时离线正则模式，AI 开关禁用）。
+    vi.spyOn(api, "getParserStatus").mockResolvedValue({
+      llmConfigured: false,
+      defaultMode: "regex",
+      model: null,
+      baseUrlHost: null,
+    });
+    vi.spyOn(api, "getPlates").mockResolvedValue({
+      plates: [],
+      districts: [],
+      districtNames: {},
+    });
+    fireEvent.mouseDown(screen.getByRole("tab", { name: /粘贴解析/ }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("粘贴房产文本")).toBeInTheDocument(),
+    );
+    expect(screen.getAllByText("离线正则模式").length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("checkbox", { name: "使用 AI 深度提取" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: /填入北京示例：贝壳小区详情/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("004 粘贴文本解析（预告）")).not.toBeInTheDocument();
   });
 });

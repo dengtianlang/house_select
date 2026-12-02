@@ -212,3 +212,21 @@ export interface EvaluationQuery {
   preset?: PresetKey;
   includeRejected?: boolean;
 }
+
+/** 004 粘贴解析：请求体与共享响应 DTO。 */
+export type ParsePreviewRequest = {
+  rawText: string;
+  mode?: "regex" | "llm";
+  plateIdHint?: string;
+  nameOverride?: string;
+};
+
+export type {
+  DiffFieldItem,
+  ListingHints,
+  ParseCommitRequest,
+  ParseCommitResponse,
+  ParsePreviewResponse,
+  ParsedCommunityFields,
+  ParserStatusResponse,
+} from "@/lib/parser/types";

@@ -18,6 +18,11 @@ import type {
   ImportPreviewResult,
   ManualGeoPatch,
   ManualGeoResponse,
+  ParseCommitRequest,
+  ParseCommitResponse,
+  ParsePreviewRequest,
+  ParsePreviewResponse,
+  ParserStatusResponse,
   PlateDetailResponse,
   ProfileResponse,
   TemplateFormat,
@@ -251,6 +256,32 @@ export const api = {
         signal,
       },
     );
+  },
+
+  getParserStatus(signal?: AbortSignal): Promise<ParserStatusResponse> {
+    return request<ParserStatusResponse>("/api/parser/status", { signal });
+  },
+
+  previewParse(
+    body: ParsePreviewRequest,
+    signal?: AbortSignal,
+  ): Promise<ParsePreviewResponse> {
+    return request<ParsePreviewResponse>("/api/parser/preview", {
+      method: "POST",
+      body: JSON.stringify(body),
+      signal,
+    });
+  },
+
+  commitParse(
+    body: ParseCommitRequest,
+    signal?: AbortSignal,
+  ): Promise<ParseCommitResponse> {
+    return request<ParseCommitResponse>("/api/parser/commit", {
+      method: "POST",
+      body: JSON.stringify(body),
+      signal,
+    });
   },
 
   getGeoStatus(
