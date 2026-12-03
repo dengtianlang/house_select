@@ -179,4 +179,61 @@ describe("US3 LLM 客户端：正常增强与严格降级", () => {
     expect(merged.parsed.qualityScores ?? {}).not.toHaveProperty("communityStars");
     expect(merged.parsed.qualityScores?.propertyFee).toBe(3.2);
   });
+
+  it("容错规范化：兼容真实模型输出的 null、车位比 1:1.1、带单位物业费与地铁线路数组", async () => {
+    mockFetchOk(
+      JSON.stringify({
+        name: "望京融科橄榄城三期",
+        plateNameHint: "望京",
+        avgPriceSqm: 98000.4,
+        builtYear: "2010年",
+        buildingType: "纯板楼",
+        propertyType: null,
+        qualityScores: {
+          plotRatio: "2.3",
+          parkingRatio: "1:1.1",
+          propertyFee: "3.5元/平/月",
+          heatingType: "集中供暖",
+          communityStars: 5,
+        },
+        schoolCard: {
+          zoneName: "望京片区",
+          riskTags: ["多校划片"],
+          schoolsSummary: "对口望京实验学校",
+          policyNotes: null,
+          comboRating: 4,
+        },
+        pitfallTags: ["北侧略临主干道，有车流声"],
+        nearestMetro: {
+          stationName: "望京站",
+          distanceMeters: "550米",
+          lines: ["14号线", "15号线"],
+        },
+      }),
+    );
+
+    const parsed = await extractWithLlm("真实长文");
+    expect(parsed.name).toBe("望京融科橄榄城三期");
+    expect(parsed.avgPriceSqm).toBe(98000);
+    expect(parsed.builtYear).toBe(2010);
+    expect(parsed.buildingType).toBe("板楼");
+    expect(parsed.propertyType).toBeUndefined();
+    expect(parsed.qualityScores).toEqual({
+      plotRatio: 2.3,
+      parkingRatio: 1.1,
+      propertyFee: 3.5,
+      heatingType: "集中供暖",
+    });
+    expect(parsed.schoolCard).toEqual({
+      zoneName: "望京片区",
+      riskTags: ["稳健多校派位"],
+      schoolsSummary: "对口望京实验学校",
+    });
+    expect(parsed.pitfallTags).toEqual(["临主干道"]);
+    expect(parsed.nearestMetro).toEqual({
+      stationName: "望京站",
+      distanceMeters: 550,
+      lines: 2,
+    });
+  });
 });

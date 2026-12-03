@@ -76,3 +76,4 @@
 
 - 本次验收为无 Key 状态；LLM 正常增强与超时/401/429/5xx/畸形输出降级均由 Mock 单测与集成测试覆盖，未使用真实 Key 发起外部请求。
 - 本地 `.env.local` 中已配置高德 Key，仅影响 003 地理补全能力，与本切片解析降级无关。
+- **2026-12-03 线上 Bugfix 复验**：针对阿里云 ECS 实测 `ark-code-latest`（带思考 token 模型）返回 `null`、`parkingRatio: "1:1.1"`、`propertyFee: "3.5元/平/月"`、`nearestMetro.lines: ["14号线"]` 触发 Schema 整包降级的问题，已加固 `src/server/llm/schema.ts` 容错预处理并将 `client.ts` 超时放宽至 `30s`、`max_tokens: 2048`，新增单测并在远程实测验证通过。

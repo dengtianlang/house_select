@@ -38,6 +38,8 @@ services:
         condition: service_healthy
     ports:
       - "${ECS_PUBLIC_PORT:-8443}:8080"
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=1
     environment:
       AMAP_SECURITY_CODE: ${AMAP_SECURITY_CODE:-}
       # 仅替换 ${AMAP_SECURITY_CODE}，避免改写 Nginx 内置 $args/$host 等变量
