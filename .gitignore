@@ -1,12 +1,16 @@
 # Environment & Secrets
 .env.local
 .env*.local
+.env.ecs
+deploy/.env.ecs
+deploy/auth/
 
 # Dependencies & Build
 node_modules/
 .next/
 out/
 dist/
+dist-bootstrap/
 *.tsbuildinfo
 
 # Local SQLite Database

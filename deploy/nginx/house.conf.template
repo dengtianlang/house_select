@@ -1,0 +1,87 @@
+# 限流区：常规请求与重操作（地理补全/LLM 解析/批量导入）分级保护
+limit_req_zone $binary_remote_addr zone=house_general:10m rate=10r/s;
+limit_req_zone $binary_remote_addr zone=house_heavy:10m rate=2r/s;
+
+upstream house_app {
+    server app:3000;
+    keepalive 16;
+}
+
+server {
+    listen 8080;
+    server_name _;
+
+    server_tokens off;
+    client_max_body_size 10m;
+
+    # 个人工作台访问控制（全站受 Basic Auth 保护，覆盖 /_AMapService 防止配额被盗用）
+    auth_basic "Beijing House Workbench";
+    auth_basic_user_file /etc/nginx/auth/.htpasswd;
+
+    # 基础安全头与防搜索引擎收录
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header X-Robots-Tag "noindex, nofollow, noarchive" always;
+
+    # -------------------------------------------------------------
+    # 高德 JS API 2.0 安全密钥反向代理（官方 _AMapService 三路径）
+    # 清除 Authorization 防止将本机 Basic Auth 凭据透传给高德上游
+    # -------------------------------------------------------------
+    location /_AMapService/v4/map/styles {
+        limit_req zone=house_general burst=40 nodelay;
+        set $args "$args&jscode=${AMAP_SECURITY_CODE}";
+        proxy_set_header Authorization "";
+        proxy_ssl_server_name on;
+        proxy_pass https://webapi.amap.com/v4/map/styles;
+    }
+
+    location /_AMapService/v3/vectormap {
+        limit_req zone=house_general burst=40 nodelay;
+        set $args "$args&jscode=${AMAP_SECURITY_CODE}";
+        proxy_set_header Authorization "";
+        proxy_ssl_server_name on;
+        proxy_pass https://fmap01.amap.com/v3/vectormap;
+    }
+
+    location /_AMapService/ {
+        limit_req zone=house_general burst=40 nodelay;
+        set $args "$args&jscode=${AMAP_SECURITY_CODE}";
+        proxy_set_header Authorization "";
+        proxy_ssl_server_name on;
+        proxy_pass https://restapi.amap.com/;
+    }
+
+    # -------------------------------------------------------------
+    # 耗时较长且消耗外部配额的 API：严控并发速率与读取超时
+    # -------------------------------------------------------------
+    location ~ ^/api/(geo/enrich|parser/preview|io/import)$ {
+        limit_req zone=house_heavy burst=5 nodelay;
+        limit_req_status 429;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 180s;
+        proxy_send_timeout 180s;
+        proxy_pass http://house_app;
+    }
+
+    # -------------------------------------------------------------
+    # 主应用与静态资源反代
+    # -------------------------------------------------------------
+    location / {
+        limit_req zone=house_general burst=30 nodelay;
+        limit_req_status 429;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_read_timeout 60s;
+        proxy_pass http://house_app;
+    }
+}

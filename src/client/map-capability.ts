@@ -3,19 +3,22 @@ import type { MapCapability, MapFallbackReason } from "./types";
 export interface MapEnvironment {
   key?: string | null;
   securityCode?: string | null;
+  serviceHost?: string | null;
 }
 
 export function resolveMapCapability({
   key,
   securityCode,
+  serviceHost,
 }: MapEnvironment): MapCapability {
   const normalizedKey = key?.trim() ?? "";
   const normalizedSecurityCode = securityCode?.trim() ?? "";
+  const normalizedServiceHost = serviceHost?.trim() ?? "";
 
   if (!normalizedKey) {
     return { mode: "fallback", reason: "no-key" };
   }
-  if (!normalizedSecurityCode) {
+  if (!normalizedSecurityCode && !normalizedServiceHost) {
     return { mode: "fallback", reason: "missing-security" };
   }
   return { mode: "amap", reason: "configured" };
@@ -31,6 +34,7 @@ export function readMapEnvironment(): MapEnvironment {
   return {
     key: process.env.NEXT_PUBLIC_AMAP_KEY,
     securityCode: process.env.NEXT_PUBLIC_AMAP_SECURITY_CODE,
+    serviceHost: process.env.NEXT_PUBLIC_AMAP_SERVICE_HOST,
   };
 }
 

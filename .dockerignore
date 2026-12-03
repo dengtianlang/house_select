@@ -1,0 +1,26 @@
+# Dependencies & build artifacts
+node_modules/
+.next/
+out/
+dist/
+dist-bootstrap/
+*.tsbuildinfo
+
+# Local SQLite database & secrets (never bake into image)
+data/*.db
+data/*.db-*
+.env
+.env.local
+.env*.local
+.env.ecs
+deploy/.env.ecs
+deploy/auth/
+
+# VCS & non-runtime docs/tests
+.git/
+.gitignore
+specs/
+tests/
+docs/
+*.log
+.DS_Store

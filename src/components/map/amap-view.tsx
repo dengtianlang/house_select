@@ -53,7 +53,7 @@ export function AmapView({
   React.useEffect(() => {
     const env = readMapEnvironment();
     const capability = resolveMapCapability(env);
-    if (capability.mode !== "amap" || !env.key || !env.securityCode) {
+    if (capability.mode !== "amap" || !env.key) {
       onFallbackRef.current(
         capability.reason === "configured" ? "missing-security" : capability.reason,
       );
@@ -61,7 +61,14 @@ export function AmapView({
     }
 
     let cancelled = false;
-    loadAmap(env.key, env.securityCode, 8000)
+    loadAmap(
+      env.key,
+      {
+        securityCode: env.securityCode,
+        serviceHost: env.serviceHost,
+      },
+      8000,
+    )
       .then((AMap) => {
         if (cancelled || !containerRef.current) return;
         amapRef.current = AMap;

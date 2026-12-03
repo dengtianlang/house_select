@@ -2,18 +2,43 @@
 
 export type AmapNamespace = any;
 
+export interface AmapSecurityOptions {
+  securityCode?: string | null;
+  serviceHost?: string | null;
+}
+
 declare global {
   interface Window {
     AMap?: AmapNamespace;
-    _AMapSecurityConfig?: { securityJsCode?: string };
+    _AMapSecurityConfig?: { securityJsCode?: string; serviceHost?: string };
   }
 }
 
 let loaderPromise: Promise<AmapNamespace> | null = null;
 
+function resolveSecurityConfig(
+  securityOrOptions: string | AmapSecurityOptions,
+): { securityJsCode?: string; serviceHost?: string } {
+  const options: AmapSecurityOptions =
+    typeof securityOrOptions === "string"
+      ? { securityCode: securityOrOptions }
+      : securityOrOptions;
+
+  const serviceHost = options.serviceHost?.trim() ?? "";
+  if (serviceHost.length > 0) {
+    const normalized = serviceHost.replace(/\/+$/, "");
+    const resolved = normalized.startsWith("/")
+      ? `${window.location.origin}${normalized}`
+      : normalized;
+    return { serviceHost: resolved };
+  }
+
+  return { securityJsCode: options.securityCode?.trim() ?? "" };
+}
+
 export function loadAmap(
   key: string,
-  securityCode: string,
+  securityOrOptions: string | AmapSecurityOptions,
   timeoutMs = 8000,
 ): Promise<AmapNamespace> {
   if (typeof window === "undefined") {
@@ -26,7 +51,7 @@ export function loadAmap(
     return loaderPromise;
   }
 
-  window._AMapSecurityConfig = { securityJsCode: securityCode };
+  window._AMapSecurityConfig = resolveSecurityConfig(securityOrOptions);
 
   loaderPromise = new Promise<AmapNamespace>((resolve, reject) => {
     const script = document.createElement("script");

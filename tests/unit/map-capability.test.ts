@@ -20,9 +20,16 @@ describe("地图能力判定", () => {
     ).toEqual({ mode: "fallback", reason: "missing-security" });
   });
 
-  it("Key + 安全密钥配置完整时启用高德", () => {
+  it("Key + 安全密钥或 _AMapService 代理配置完整时启用高德", () => {
     expect(
       resolveMapCapability({ key: "abc", securityCode: "xyz" }),
+    ).toEqual({ mode: "amap", reason: "configured" });
+    expect(
+      resolveMapCapability({
+        key: "abc",
+        securityCode: "",
+        serviceHost: "/_AMapService",
+      }),
     ).toEqual({ mode: "amap", reason: "configured" });
     expect(mapBadgeText({ mode: "amap", reason: "configured" })).toBe(
       "高德增强视图",
