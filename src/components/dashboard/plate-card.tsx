@@ -26,6 +26,8 @@ export interface PlateCardProps {
   onToggleExpanded: () => void;
   onSelect: () => void;
   onToggleCompare: (target: CompareTarget) => void;
+  selectedCommunityId?: string | null;
+  onSelectCommunity?: (communityId: string) => void;
 }
 
 export function PlateCard({
@@ -38,6 +40,8 @@ export function PlateCard({
   onToggleExpanded,
   onSelect,
   onToggleCompare,
+  selectedCommunityId,
+  onSelectCommunity,
 }: PlateCardProps) {
   const representative = plateEvaluation.representative;
   const plateTarget: CompareTarget = { type: "plate", id: plateEvaluation.plate.id };
@@ -179,10 +183,22 @@ export function PlateCard({
                 const compared = compareTargets.some(
                   (item) => targetKey(item) === targetKey(target),
                 );
+                const communitySelected =
+                  selectedCommunityId === community.targetId;
                 return (
                   <div
                     key={community.targetId}
-                    className="rounded-md border bg-background p-2"
+                    data-community-selected={communitySelected ? "true" : "false"}
+                    className={`rounded-md border bg-background p-2 ${
+                      communitySelected
+                        ? "ring-2 ring-emerald-600/70 border-emerald-600"
+                        : ""
+                    } ${onSelectCommunity ? "cursor-pointer" : ""}`}
+                    onClick={
+                      onSelectCommunity
+                        ? () => onSelectCommunity(community.targetId)
+                        : undefined
+                    }
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -228,7 +244,10 @@ export function PlateCard({
                       size="sm"
                       variant={compared ? "secondary" : "outline"}
                       className="mt-1.5 h-7 w-full text-[10px]"
-                      onClick={() => onToggleCompare(target)}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onToggleCompare(target);
+                      }}
                       disabled={!compared && maxCompareReached}
                     >
                       {compared ? "移出对比" : "加入对比"}

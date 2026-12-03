@@ -28,6 +28,53 @@ function markerStyle(marker: MapMarker): { background: string; border: string } 
     : { background: "#1d4ed8", border: "#1e3a8a" };
 }
 
+const BASE_MARKER_SHADOW = "0 1px 3px rgba(0,0,0,.2)";
+const SELECTED_MARKER_SHADOW =
+  "0 0 0 3px rgba(255,255,255,0.95), 0 0 0 6px rgba(5,150,105,0.85), 0 1px 3px rgba(0,0,0,.2)";
+const SELECTED_MARKER_Z_INDEX = 200;
+// 绿色标杆小区始终高于板块/工作地标签（含选中板块），确保展开后可点击。
+const COMMUNITY_BASE_Z_INDEX = 210;
+const SELECTED_COMMUNITY_Z_INDEX = 260;
+
+interface MarkerCacheEntry {
+  amapMarker: any;
+  marker: MapMarker;
+  element: HTMLDivElement;
+  baseShadow: string;
+  baseZIndex: number;
+}
+
+function applyMarkerHighlight(
+  cache: Map<string, MarkerCacheEntry>,
+  map: any,
+  targetId: string | null,
+  center: boolean,
+): void {
+  for (const [id, entry] of cache) {
+    if (id === targetId) {
+      entry.element.style.boxShadow = SELECTED_MARKER_SHADOW;
+      if (typeof entry.amapMarker.setzIndex === "function") {
+        entry.amapMarker.setzIndex(
+          entry.marker.kind === "community"
+            ? SELECTED_COMMUNITY_Z_INDEX
+            : SELECTED_MARKER_Z_INDEX,
+        );
+      }
+    } else {
+      entry.element.style.boxShadow = entry.baseShadow;
+      if (typeof entry.amapMarker.setzIndex === "function") {
+        entry.amapMarker.setzIndex(entry.baseZIndex);
+      }
+    }
+  }
+
+  if (!center || !targetId) return;
+  const selected = cache.get(targetId);
+  if (selected) {
+    map.setCenter([selected.marker.lng, selected.marker.lat]);
+  }
+}
+
 export function AmapView({
   markers,
   lines,
@@ -40,6 +87,8 @@ export function AmapView({
   const mapRef = React.useRef<any>(null);
   const amapRef = React.useRef<AmapNamespace | null>(null);
   const overlaysRef = React.useRef<any[]>([]);
+  const markerCacheRef = React.useRef<Map<string, MarkerCacheEntry>>(new Map());
+  const suppressMapClickUntilRef = React.useRef(0);
   const fittedRef = React.useRef(false);
   const [ready, setReady] = React.useState(false);
 
@@ -49,6 +98,9 @@ export function AmapView({
   onSelectRef.current = onSelect;
   onFallbackRef.current = onFallback;
   onReadyRef.current = onReady;
+
+  const selectedIdRef = React.useRef(selectedId);
+  selectedIdRef.current = selectedId;
 
   React.useEffect(() => {
     const env = readMapEnvironment();
@@ -79,7 +131,13 @@ export function AmapView({
           mapStyle: "amap://styles/normal",
         });
         mapRef.current = map;
-        map.on("click", () => onSelectRef.current(null));
+        map.on("click", () => {
+          if (Date.now() < suppressMapClickUntilRef.current) {
+            suppressMapClickUntilRef.current = 0;
+            return;
+          }
+          onSelectRef.current(null);
+        });
         setReady(true);
         onReadyRef.current?.();
       })
@@ -92,6 +150,7 @@ export function AmapView({
 
     return () => {
       cancelled = true;
+      markerCacheRef.current.clear();
       if (mapRef.current) {
         mapRef.current.destroy();
         mapRef.current = null;
@@ -105,6 +164,7 @@ export function AmapView({
     const map = mapRef.current;
 
     try {
+      markerCacheRef.current.clear();
       if (overlaysRef.current.length > 0) {
         map.remove(overlaysRef.current);
       }
@@ -129,10 +189,16 @@ export function AmapView({
           "white-space:nowrap",
           `background:${style.background}`,
           `border:1px solid ${style.border}`,
-          "box-shadow:0 1px 3px rgba(0,0,0,.2)",
+          `box-shadow:${BASE_MARKER_SHADOW}`,
           "cursor:pointer",
         ].join(";");
 
+        const baseZIndex =
+          marker.kind === "plate"
+            ? 120
+            : marker.kind === "workplace"
+              ? 130
+              : COMMUNITY_BASE_Z_INDEX;
         const amapMarker = new AMap.Marker({
           position: [marker.lng, marker.lat],
           content: element,
@@ -141,10 +207,21 @@ export function AmapView({
             marker.kind === "workplace"
               ? new AMap.Pixel(-18, -32)
               : new AMap.Pixel(-8, -8),
-          zIndex: marker.kind === "plate" ? 120 : marker.kind === "workplace" ? 130 : 110,
+          zIndex: baseZIndex,
         });
-        amapMarker.on("click", () => onSelectRef.current(marker));
+        amapMarker.on("click", (event: any) => {
+          event?.originEvent?.stopPropagation?.();
+          suppressMapClickUntilRef.current = Date.now() + 350;
+          onSelectRef.current(marker);
+        });
         overlays.push(amapMarker);
+        markerCacheRef.current.set(marker.id, {
+          amapMarker,
+          marker,
+          element,
+          baseShadow: BASE_MARKER_SHADOW,
+          baseZIndex,
+        });
       }
 
       for (const line of lines) {
@@ -170,18 +247,16 @@ export function AmapView({
         }
       }
       overlaysRef.current = overlays;
+      applyMarkerHighlight(markerCacheRef.current, map, selectedIdRef.current, false);
     } catch {
       onFallbackRef.current("load-failed");
     }
   }, [markers, lines, ready]);
 
   React.useEffect(() => {
-    if (!ready || !mapRef.current || !selectedId) return;
-    const selected = markers.find((marker) => marker.id === selectedId);
-    if (selected) {
-      mapRef.current.setCenter([selected.lng, selected.lat]);
-    }
-  }, [selectedId, markers, ready]);
+    if (!ready || !mapRef.current) return;
+    applyMarkerHighlight(markerCacheRef.current, mapRef.current, selectedId, true);
+  }, [selectedId, ready]);
 
   return <div ref={containerRef} className="h-full w-full" />;
 }

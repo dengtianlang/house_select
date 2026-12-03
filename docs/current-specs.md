@@ -1,7 +1,7 @@
 # 现行全量能力基线（Current Specs · Living Spec）
 
-> **基线版本**：MVP 1.0 已交付归档（`001`–`004` 全部 `Implemented`）  
-> **最后更新**：2026-12-02  
+> **基线版本**：MVP 1.0 已交付归档（`001`–`004` 全部 `Implemented`），并含增量切片 `005`  
+> **最后更新**：2026-12-03  
 > **文档定位与更新规则**：本文件是项目现行全量系统规格与能力边界的单一可读总览，汇总已交付切片的累积结果，供后续 **Phase 2 / Phase 3 / 部署切片（`005+`）** 在清理上下文后快速加载全量现状。每个切片的增量背景、验收场景与过程记录仍永久归档在 `specs/<slice>/`；后续任意切片交付并验收通过后，必须同步修订本文件。
 
 ---
@@ -14,6 +14,12 @@
 | **`002-plate-map-and-compare`** | `Implemented` | 7 个核心 CRUD/评估 API、5 个双端响应式页面、高德 JS 2.0 / 开源降级双模地图、ECharts 五维雷达与四象限散点、12 项对比矩阵 | [specs/002-plate-map-and-compare/](../specs/002-plate-map-and-compare/spec.md) |
 | **`003-geo-enrichment-and-io`** | `Implemented` | 高德 Web 服务限流补全（`QPS ≤ 2`）、`geo_enrichment_cache` 缓存与手动校准、工作地地理编码、CSV/Excel 幂等 Upsert 导入与 JSON/SQLite/CSV 导出、`/data` 数据中心 | [specs/003-geo-enrichment-and-io/](../specs/003-geo-enrichment-and-io/spec.md) |
 | **`004-paste-text-parser`** | `Implemented` | 离线正则解析器 + 可选 OpenAI 兼容 LLM 深度提取及自动降级、只读字段级 Diff 预览与 `manual` 保护、单事务局部确认入库、`/data` 与 `/plates/[id]` 双入口 | [specs/004-paste-text-parser/](../specs/004-paste-text-parser/spec.md) |
+
+### 1.1 后续增量切片
+
+| 切片标识 | 状态 | 核心交付能力 | 归档目录 |
+| :--- | :--- | :--- | :--- |
+| **`005-map-community-interaction`** | `Implemented` | 首页地图绿色标杆小区点击悬浮信息卡；地图点位与左侧小区行双向选中高亮；空白/切板块/筛选自动收起；高德增强模式引用缓存原地高亮 + 无 Key 画布点击/拖拽区分 | [specs/005-map-community-interaction/](../specs/005-map-community-interaction/spec.md) |
 
 上游权威规则（不可违背红线）参见 [.specify/memory/constitution.md](../.specify/memory/constitution.md)（v1.1.1）与产品设计基准 [docs/product-design.md](./product-design.md)（v2.0）。
 
@@ -80,7 +86,7 @@
 
 采用单一技术栈 **`Tailwind CSS + shadcn/ui + Vaul`（对比矩阵配 `@tanstack/react-table`、图表配 `ECharts`）**，全站实测兼容 **PC 桌面端（`≥ 1024px`）与移动端（`375px–430px`）**，整页水平溢出（`scrollWidth > clientWidth`）均为 `0`：
 
-1. **`/`（地图看板首页）**：PC 左榜右图分屏 / 移动端全屏地图 + `Vaul` 三档底部抽屉；板块卡片原地展开标杆小区锚点，底部常驻对比栏；高德 JS 2.0 有 Key 加载底图、无 Key 降级坐标画布。
+1. **`/`（地图看板首页）**：PC 左榜右图分屏 / 移动端全屏地图 + `Vaul` 三档底部抽屉；板块卡片原地展开标杆小区锚点，底部常驻对比栏；高德 JS 2.0 有 Key 加载底图、无 Key 降级坐标画布。**005 增量**：绿色标杆小区点击弹出可解释悬浮卡（综合分/硬门槛/覆盖率/财务三格/通勤·地铁·学区·避坑/淘汰原因），地图与左榜小区行双向选中高亮，点空白、切换板块或筛选隐藏时自动收起；高德模式引用缓存原地高亮不重建覆盖物，无 Key 画布区分点击与平移拖拽。
 2. **`/compare`（横向对比工作台）**：2–4 个板块/小区并排对比，含 ECharts 五维雷达图、均价 vs 综合分四象限散点图、12 项核心指标吸顶横向对比矩阵。
 3. **`/profile`（买房画像与硬门槛）**：预算/目标面积/贷款参数、1–2 个工作地（含北京商圈快选与有 Key 地理编码定位）、硬门槛与 4 套预设/5 维权重滑块。
 4. **`/plates/[id]`（板块详情与小区维护）**：5 维 × 12 项可解释拆解树、数据来源与置信度徽章、标杆小区行内编辑、极简新增标杆及“粘贴文本快速导入”双端容器。
@@ -100,7 +106,7 @@
   - 继续拦截 `NEXT_PUBLIC_AMAP` 服务端泄漏、硬编码 `sk-...` 密钥及 Phase 3 `taxCalculator` / `二手房税费`。
 - **当前验收基线**：
   - `npm run typecheck`：0 报错；
-  - `npm run test`：**68 个测试文件 / 413 条测试全绿**；
+  - `npm run test`：**71 个测试文件 / 453 条测试全绿**（既有 413 条 + 005 新增 40 条）；
   - `npm run build`（即 `next build --webpack`，规避本机 Intel macOS Turbopack CSS Panic）：通过。
 
 ---

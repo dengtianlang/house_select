@@ -12,11 +12,20 @@ import {
 export function MobileDrawer({
   children,
   headerExtra,
+  snapPoint: controlledSnapPoint,
+  onSnapPointChange,
 }: {
   children: React.ReactNode;
   headerExtra?: React.ReactNode;
+  snapPoint?: number | string | null;
+  onSnapPointChange?: (value: number | string | null) => void;
 }) {
-  const [snapPoint, setSnapPoint] = React.useState<number | string | null>(0.3);
+  const [internalSnapPoint, setInternalSnapPoint] = React.useState<
+    number | string | null
+  >(0.3);
+  const snapPoint =
+    controlledSnapPoint !== undefined ? controlledSnapPoint : internalSnapPoint;
+  const setSnapPoint = onSnapPointChange ?? setInternalSnapPoint;
 
   return (
     <Drawer

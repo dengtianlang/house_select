@@ -15,6 +15,12 @@ import {
 } from "@/client/compare-store";
 import { formatArea, formatWan } from "@/client/format";
 import { filterPlateEvaluations } from "@/client/dashboard-filters";
+import {
+  communityIdFromMarker,
+  findCommunityEvaluation,
+  resolveSelectedMarkerId,
+  shouldClearCommunitySelection,
+} from "@/client/dashboard-selection";
 import { useMediaQuery } from "@/client/use-media-query";
 import type {
   CompareTarget,
@@ -29,6 +35,7 @@ import { PlateCard } from "./plate-card";
 import { WeightsPanel } from "./weights-panel";
 import { CompareTray } from "./compare-tray";
 import { MobileDrawer } from "./mobile-drawer";
+import { CommunityMapCard } from "./community-map-card";
 import { useDashboardData } from "./use-dashboard-data";
 import { MapPanel } from "@/components/map/map-panel";
 
@@ -85,9 +92,15 @@ export function DashboardPage() {
   const [keyword, setKeyword] = React.useState("");
   const [viewMode, setViewMode] = React.useState<ViewMode>("pass");
   const [selectedPlateId, setSelectedPlateId] = React.useState<string | null>(null);
+  const [selectedCommunityId, setSelectedCommunityId] = React.useState<
+    string | null
+  >(null);
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
   const [compareTargets, setCompareTargets] = React.useState<CompareTarget[]>([]);
   const [notice, setNotice] = React.useState<string | null>(null);
+  const [mobileSnapPoint, setMobileSnapPoint] = React.useState<
+    number | string | null
+  >(0.3);
   const isMobile = useMediaQuery("(max-width: 1023px)");
 
   React.useEffect(() => {
@@ -120,6 +133,19 @@ export function DashboardPage() {
     () => new Set(filteredPlates.map((plate) => plate.plate.id)),
     [filteredPlates],
   );
+
+  const selectedCommunity = React.useMemo(
+    () => findCommunityEvaluation(data?.plates ?? [], selectedCommunityId),
+    [data, selectedCommunityId],
+  );
+
+  // 选中小区消失或其板块被筛选隐藏时，自动收起悬浮卡与选中态。
+  React.useEffect(() => {
+    if (selectedCommunityId === null) return;
+    if (shouldClearCommunitySelection(selectedCommunity, visiblePlateIds)) {
+      setSelectedCommunityId(null);
+    }
+  }, [selectedCommunityId, selectedCommunity, visiblePlateIds]);
 
   const markers = React.useMemo<MapMarker[]>(() => {
     if (!data) return [];
@@ -173,7 +199,10 @@ export function DashboardPage() {
       }));
   }, [data, selectedPlateId]);
 
-  const selectedMarkerId = selectedPlateId ? `plate:${selectedPlateId}` : null;
+  const selectedMarkerId = resolveSelectedMarkerId(
+    selectedCommunityId,
+    selectedPlateId,
+  );
 
   function handleToggleExpanded(plateId: string) {
     setExpanded((current) => {
@@ -186,6 +215,7 @@ export function DashboardPage() {
 
   function handleSelectPlate(plateId: string) {
     setSelectedPlateId(plateId);
+    setSelectedCommunityId(null);
     setExpanded((current) => {
       const next = new Set(current);
       next.add(plateId);
@@ -193,13 +223,32 @@ export function DashboardPage() {
     });
   }
 
+  function handleSelectCommunity(plateId: string, communityId: string) {
+    setSelectedPlateId(plateId);
+    setSelectedCommunityId(communityId);
+    setExpanded((current) => {
+      const next = new Set(current);
+      next.add(plateId);
+      return next;
+    });
+    // 移动端选中小区后回落抽屉，避免悬浮卡被 92% 抽屉遮挡。
+    if (isMobile) setMobileSnapPoint(0.3);
+  }
+
   function handleMapSelect(marker: MapMarker | null) {
     if (!marker) {
       setSelectedPlateId(null);
+      setSelectedCommunityId(null);
       return;
     }
     if (marker.kind === "plate") {
       handleSelectPlate(marker.plateId ?? marker.id.replace("plate:", ""));
+      return;
+    }
+    if (marker.kind === "community") {
+      const communityId = communityIdFromMarker(marker.id);
+      if (communityId === null || !marker.plateId) return;
+      handleSelectCommunity(marker.plateId, communityId);
       return;
     }
     if (marker.plateId) {
@@ -329,6 +378,10 @@ export function DashboardPage() {
             onToggleExpanded={() => handleToggleExpanded(plateEvaluation.plate.id)}
             onSelect={() => handleSelectPlate(plateEvaluation.plate.id)}
             onToggleCompare={handleToggleCompare}
+            selectedCommunityId={selectedCommunityId}
+            onSelectCommunity={(communityId) =>
+              handleSelectCommunity(plateEvaluation.plate.id, communityId)
+            }
           />
         ))
       )}
@@ -359,9 +412,29 @@ export function DashboardPage() {
             selectedId={selectedMarkerId}
             onSelect={handleMapSelect}
           />
+          {selectedCommunity ? (
+            <CommunityMapCard
+              community={selectedCommunity}
+              compared={compareTargets.some(
+                (target) =>
+                  target.type === "community" &&
+                  target.id === selectedCommunity.targetId,
+              )}
+              maxCompareReached={compareTargets.length >= MAX_COMPARE}
+              onToggleCompare={() =>
+                handleToggleCompare({
+                  type: "community",
+                  id: selectedCommunity.targetId,
+                })
+              }
+              onClose={() => setSelectedCommunityId(null)}
+            />
+          ) : null}
           {isMobile ? (
             <div className="lg:hidden">
               <MobileDrawer
+                snapPoint={mobileSnapPoint}
+                onSnapPointChange={setMobileSnapPoint}
                 headerExtra={
                   <CompareTray
                     variant="inline"

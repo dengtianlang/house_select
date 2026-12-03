@@ -32,6 +32,9 @@ function markerColor(marker: MapMarker): string {
   return "#1d4ed8";
 }
 
+/** 指针位移超过该阈值（CSS px）视为平移拖拽，随后的 click 不清空选中。 */
+const DRAG_CLICK_THRESHOLD = 4;
+
 export interface FallbackMapProps {
   markers: MapMarker[];
   lines: MapLine[];
@@ -56,6 +59,23 @@ export function FallbackMap({
     originX: number;
     originY: number;
   } | null>(null);
+  const suppressClickRef = React.useRef(false);
+  const suppressTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+
+  function clearPendingSuppression() {
+    if (suppressTimerRef.current !== null) {
+      clearTimeout(suppressTimerRef.current);
+      suppressTimerRef.current = null;
+    }
+  }
+
+  React.useEffect(() => {
+    return () => {
+      clearPendingSuppression();
+    };
+  }, []);
 
   const gridLines = React.useMemo(() => {
     const vertical: number[] = [];
@@ -86,7 +106,19 @@ export function FallbackMap({
   );
 
   function pointerDown(event: React.PointerEvent<SVGSVGElement>) {
-    event.currentTarget.setPointerCapture(event.pointerId);
+    // 在 marker 上按下时不能把指针捕获到 SVG，否则 pointerup/click 会被
+    // 重定向到背景画布，marker 的点击选中将永远不会触发。
+    const target = event.target as Element | null;
+    if (target?.closest?.('[role="button"]')) return;
+
+    // jsdom 等环境可能没有 pointer capture API，需防御性调用。
+    try {
+      if (typeof event.currentTarget.setPointerCapture === "function") {
+        event.currentTarget.setPointerCapture(event.pointerId);
+      }
+    } catch {
+      // 忽略不支持指针捕获的环境。
+    }
     dragRef.current = {
       startX: event.clientX,
       startY: event.clientY,
@@ -108,10 +140,44 @@ export function FallbackMap({
   }
 
   function pointerUp(event: React.PointerEvent<SVGSVGElement>) {
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
+    try {
+      if (
+        typeof event.currentTarget.hasPointerCapture === "function" &&
+        event.currentTarget.hasPointerCapture(event.pointerId) &&
+        typeof event.currentTarget.releasePointerCapture === "function"
+      ) {
+        event.currentTarget.releasePointerCapture(event.pointerId);
+      }
+    } catch {
+      // 忽略不支持指针捕获的环境。
     }
+
+    const drag = dragRef.current;
     dragRef.current = null;
+    if (!drag) return;
+
+    const distance = Math.hypot(
+      event.clientX - drag.startX,
+      event.clientY - drag.startY,
+    );
+    if (distance > DRAG_CLICK_THRESHOLD) {
+      // 拖拽结束后的 click 不应被当作空白区点击而清空选中。
+      suppressClickRef.current = true;
+      clearPendingSuppression();
+      suppressTimerRef.current = setTimeout(() => {
+        suppressClickRef.current = false;
+        suppressTimerRef.current = null;
+      }, 0);
+    }
+  }
+
+  function handleBackgroundClick() {
+    if (suppressClickRef.current) {
+      suppressClickRef.current = false;
+      clearPendingSuppression();
+      return;
+    }
+    onSelect(null);
   }
 
   return (
@@ -126,6 +192,7 @@ export function FallbackMap({
         onPointerMove={pointerMove}
         onPointerUp={pointerUp}
         onPointerCancel={pointerUp}
+        onClick={handleBackgroundClick}
       >
         <rect width={VIEW.width} height={VIEW.height} fill="#f8fafc" />
         <g
@@ -164,6 +231,7 @@ export function FallbackMap({
                 transform={`translate(${x} ${y})`}
                 role="button"
                 tabIndex={0}
+                data-selected={selected ? "true" : "false"}
                 aria-label={`${marker.name}${
                   marker.score !== null && marker.score !== undefined
                     ? `，综合分 ${marker.score.toFixed(1)}`
