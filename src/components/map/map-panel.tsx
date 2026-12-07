@@ -14,14 +14,17 @@ import {
 } from "@/client/map-capability";
 import { cn } from "@/client/utils";
 import { Skeleton } from "@/components/ui/skeleton";
-import { AmapView } from "./amap-view";
+import { AmapView, type MapCenterRequest } from "./amap-view";
 import { FallbackMap } from "./fallback-map";
 import { MapBadge } from "./map-badge";
+
+export type { MapCenterRequest };
 
 export interface MapPanelProps {
   markers: MapMarker[];
   lines: MapLine[];
   selectedId: string | null;
+  centerRequest?: MapCenterRequest | null;
   onSelect: (marker: MapMarker | null) => void;
   className?: string;
 }
@@ -30,6 +33,7 @@ export function MapPanel({
   markers,
   lines,
   selectedId,
+  centerRequest,
   onSelect,
   className,
 }: MapPanelProps) {
@@ -58,6 +62,7 @@ export function MapPanel({
           markers={markers}
           lines={lines}
           selectedId={selectedId}
+          centerRequest={centerRequest}
           onSelect={onSelect}
           onFallback={handleFallback}
           onReady={() => setAmapReady(true)}

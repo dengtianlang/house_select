@@ -25,6 +25,7 @@ export interface PlateCardProps {
   maxCompareReached: boolean;
   onToggleExpanded: () => void;
   onSelect: () => void;
+  onLocate?: () => void;
   onToggleCompare: (target: CompareTarget) => void;
   selectedCommunityId?: string | null;
   onSelectCommunity?: (communityId: string) => void;
@@ -39,6 +40,7 @@ export function PlateCard({
   maxCompareReached,
   onToggleExpanded,
   onSelect,
+  onLocate,
   onToggleCompare,
   selectedCommunityId,
   onSelectCommunity,
@@ -145,7 +147,7 @@ export function PlateCard({
             className="min-h-9 text-[11px]"
             onClick={(event) => {
               event.stopPropagation();
-              onSelect();
+              (onLocate ?? onSelect)();
             }}
           >
             <MapPin className="size-3.5" />

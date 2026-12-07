@@ -5,10 +5,16 @@ import { loadAmap, type AmapNamespace } from "@/client/amap-loader";
 import type { MapLine, MapMarker, MapFallbackReason } from "@/client/types";
 import { readMapEnvironment, resolveMapCapability } from "@/client/map-capability";
 
+export interface MapCenterRequest {
+  id: string;
+  seq: number;
+}
+
 export interface AmapViewProps {
   markers: MapMarker[];
   lines: MapLine[];
   selectedId: string | null;
+  centerRequest?: MapCenterRequest | null;
   onSelect: (marker: MapMarker | null) => void;
   onFallback: (reason: MapFallbackReason) => void;
   onReady?: () => void;
@@ -46,9 +52,7 @@ interface MarkerCacheEntry {
 
 function applyMarkerHighlight(
   cache: Map<string, MarkerCacheEntry>,
-  map: any,
   targetId: string | null,
-  center: boolean,
 ): void {
   for (const [id, entry] of cache) {
     if (id === targetId) {
@@ -67,18 +71,13 @@ function applyMarkerHighlight(
       }
     }
   }
-
-  if (!center || !targetId) return;
-  const selected = cache.get(targetId);
-  if (selected) {
-    map.setCenter([selected.marker.lng, selected.marker.lat]);
-  }
 }
 
 export function AmapView({
   markers,
   lines,
   selectedId,
+  centerRequest,
   onSelect,
   onFallback,
   onReady,
@@ -209,8 +208,10 @@ export function AmapView({
               : new AMap.Pixel(-8, -8),
           zIndex: baseZIndex,
         });
-        amapMarker.on("click", (event: any) => {
-          event?.originEvent?.stopPropagation?.();
+        amapMarker.on("click", () => {
+          // 严禁调用 event.originEvent.stopPropagation()：高德 2.0 在 mouseup/pointerup 阶段
+          // 派发 Marker click，阻断冒泡会吞掉底图 drag-end 监听导致地图卡在跟随拖拽态；
+          // 改用时间窗口抑制紧随其后的 map.on("click") 清空选中即可。
           suppressMapClickUntilRef.current = Date.now() + 350;
           onSelectRef.current(marker);
         });
@@ -247,7 +248,7 @@ export function AmapView({
         }
       }
       overlaysRef.current = overlays;
-      applyMarkerHighlight(markerCacheRef.current, map, selectedIdRef.current, false);
+      applyMarkerHighlight(markerCacheRef.current, selectedIdRef.current);
     } catch {
       onFallbackRef.current("load-failed");
     }
@@ -255,8 +256,16 @@ export function AmapView({
 
   React.useEffect(() => {
     if (!ready || !mapRef.current) return;
-    applyMarkerHighlight(markerCacheRef.current, mapRef.current, selectedId, true);
+    applyMarkerHighlight(markerCacheRef.current, selectedId);
   }, [selectedId, ready]);
+
+  React.useEffect(() => {
+    if (!ready || !mapRef.current || !centerRequest) return;
+    const target = markerCacheRef.current.get(centerRequest.id);
+    if (target) {
+      mapRef.current.setCenter([target.marker.lng, target.marker.lat]);
+    }
+  }, [centerRequest, ready]);
 
   return <div ref={containerRef} className="h-full w-full" />;
 }

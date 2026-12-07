@@ -37,7 +37,7 @@ import { CompareTray } from "./compare-tray";
 import { MobileDrawer } from "./mobile-drawer";
 import { CommunityMapCard } from "./community-map-card";
 import { useDashboardData } from "./use-dashboard-data";
-import { MapPanel } from "@/components/map/map-panel";
+import { MapPanel, type MapCenterRequest } from "@/components/map/map-panel";
 
 function LoadingState() {
   return (
@@ -95,6 +95,8 @@ export function DashboardPage() {
   const [selectedCommunityId, setSelectedCommunityId] = React.useState<
     string | null
   >(null);
+  const [centerRequest, setCenterRequest] =
+    React.useState<MapCenterRequest | null>(null);
   const [expanded, setExpanded] = React.useState<Set<string>>(new Set());
   const [compareTargets, setCompareTargets] = React.useState<CompareTarget[]>([]);
   const [notice, setNotice] = React.useState<string | null>(null);
@@ -221,6 +223,14 @@ export function DashboardPage() {
       next.add(plateId);
       return next;
     });
+  }
+
+  function handleLocatePlate(plateId: string) {
+    handleSelectPlate(plateId);
+    setCenterRequest((current) => ({
+      id: `plate:${plateId}`,
+      seq: (current?.seq ?? 0) + 1,
+    }));
   }
 
   function handleSelectCommunity(plateId: string, communityId: string) {
@@ -377,6 +387,7 @@ export function DashboardPage() {
             maxCompareReached={compareTargets.length >= MAX_COMPARE}
             onToggleExpanded={() => handleToggleExpanded(plateEvaluation.plate.id)}
             onSelect={() => handleSelectPlate(plateEvaluation.plate.id)}
+            onLocate={() => handleLocatePlate(plateEvaluation.plate.id)}
             onToggleCompare={handleToggleCompare}
             selectedCommunityId={selectedCommunityId}
             onSelectCommunity={(communityId) =>
@@ -410,6 +421,7 @@ export function DashboardPage() {
             markers={markers}
             lines={lines}
             selectedId={selectedMarkerId}
+            centerRequest={centerRequest}
             onSelect={handleMapSelect}
           />
           {selectedCommunity ? (

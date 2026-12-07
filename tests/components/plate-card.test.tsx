@@ -132,4 +132,13 @@ describe("PlateCard", () => {
     expect(screen.getByText("已淘汰")).toBeInTheDocument();
     expect(screen.getByText(/超出预算购买力上限/)).toBeInTheDocument();
   });
+
+  it("提供 onLocate 时，点击定位按钮调用 onLocate 而非仅触发 onSelect", () => {
+    const onSelect = vi.fn();
+    const onLocate = vi.fn();
+    renderCard({ onSelect, onLocate });
+    fireEvent.click(screen.getByRole("button", { name: "定位" }));
+    expect(onLocate).toHaveBeenCalledTimes(1);
+    expect(onSelect).not.toHaveBeenCalled();
+  });
 });
